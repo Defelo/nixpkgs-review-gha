@@ -15,11 +15,6 @@ if $inputs.allow-unfree { $env.NIXPKGS_ALLOW_UNFREE = 1 }
 if $inputs.allow-insecure { $env.NIXPKGS_ALLOW_INSECURE = 1 }
 
 gha group "install packages" {
-  let system = match $system {
-    "x86_64-darwin" => "aarch64-darwin"
-    _ => $system
-  }
-  
   [ nixpkgs-review ]
   | if $pushToAttic { $in ++ [ attic-client ] } else { }
   | if $pushToCachix { $in ++ [ cachix ] } else { }
