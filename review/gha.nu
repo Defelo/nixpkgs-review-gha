@@ -57,7 +57,7 @@ export def "gha review-inputs" [] {
     upterm
     post-result
   ] { $in == "true" }
-  | update pr { into int }
+  | update pr { str trim | str trim --left --char "#" | into int }
   | update extra-args {|inputs| prepend ([--tests] | where { $inputs.tests }) | compact -e | str join ' ' }
   | insert extra-args-raw { $in.extra-args }
   | update extra-args { $"[($in)]" | from nuon }

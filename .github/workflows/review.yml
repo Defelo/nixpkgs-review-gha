@@ -1,6 +1,6 @@
 name: review
 run-name: >-
-  review #${{ inputs.pr }}${{
+  review ${{ !startsWith(inputs.pr, '#') && '#' || '' }}${{ inputs.pr }}${{
     (inputs.tests || inputs.extra-args != '' || inputs.extra-build-args != '') && format(
       ' ({0}{1}{2}{3}{4})',
       inputs.tests && '--tests' || '',
