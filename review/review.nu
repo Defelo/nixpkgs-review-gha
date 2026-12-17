@@ -131,10 +131,20 @@ if $env.IDENTIFY_UNSUPPORTED_PACKAGES != '0' {
 
     nix config show --json | save -rf ../nix-config.json
     nix derivation show --recursive -f. ...$result.failed.name | save -rf ../drv-graph.json
+    nix build --dry-run -f. ...$result.failed.name
+    | complete
+    | get stderr
+    | lines
+    | str trim
+    | where ($it | str starts-with "/nix/store/") and ($it | str ends-with ".drv")
+    | path basename
+    | to json
+    | save -rf ../to-build.json
     let buildSupport = nix-instantiate ...[
       --eval --strict --json ("../drv-build-support.nix" | path expand)
       --argstr configPath ("../nix-config.json" | path expand)
       --argstr drvGraphPath ("../drv-graph.json" | path expand)
+      --argstr toBuildPath ("../to-build.json" | path expand)
     ] | from json
 
     $result.failed
@@ -148,6 +158,26 @@ if $env.IDENTIFY_UNSUPPORTED_PACKAGES != '0' {
     $result
     | update failed { where name not-in $unsupportedNames }
     | update unsupported { append $unsupported }
+    | let result
+
+    # Nix stops every build of the run when it refuses a derivation that needs
+    # a relaxed sandbox, so the packages still waiting or building then show
+    # up as failed.  Build them again to find the ones that really fail.
+    if ($buildSupport | values | all { $in.sandboxSupported }) or ($result.failed | is-empty) {
+      return $result
+    }
+
+    try { nix build --no-link --keep-going -L ...([$jobsArg] | compact -e) -f. ...$result.failed.name }
+
+    $result.failed
+    | insert path { try { nix eval -f. $"($in.name).outPath" --raw } }
+    | where { $in.path == null or (nix store verify --no-contents --no-trust $in.path | complete | $in.exit_code != 0) }
+    | select name aliases
+    | let failed
+
+    $result
+    | update built { append ($result.failed | where name not-in $failed.name) }
+    | update failed $failed
   }
 } else { $result } | let result
 let report = $report | update result $result
