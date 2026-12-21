@@ -61,8 +61,8 @@ const getPrDetails = pr => {
     "div[data-component=TitleArea] span[data-component=Text], bdi.js-issue-title.markdown-title",
   ).innerText;
   const targetBranch = document
-    .querySelector("[data-component=PH_Title] a[data-component=BranchName]")
-    .innerText.replace(/^NixOS:/, "");
+    .querySelector("[data-component=PageHeader] a[data-component=BranchName]")
+    .textContent.replace(/^NixOS:/, "");
   const commits = [...document.querySelectorAll(".TimelineItem-body a.markdown-title[href*='/commits/']")].flatMap(
     ({ title, href }) => {
       const match = /\/NixOS\/nixpkgs\/pull\/(\d+)\/commits\/([0-9a-f]+)$/i.exec(href);
@@ -77,13 +77,15 @@ const getPrDetails = pr => {
           ];
     },
   );
-  const labels = [...document.querySelectorAll("div.js-issue-labels > a")].map(x => x.innerText);
-  const author = document.querySelector(".js-discussion > :first-child a.author").href.split("/").at(-1);
+  const labels = [...document.querySelectorAll("div.js-issue-labels > a, [data-component=LabelGroup] a")].map(
+    x => x.innerText,
+  );
+  const author = document.querySelector('meta[property="og:author:username"]').content;
   const authoredByMe = author === user;
   const hasLinuxRebuilds = !labels.some(l => /rebuild-linux: 0$/.test(l));
   const hasDarwinRebuilds = !labels.some(l => /rebuild-darwin: 0$/.test(l));
   const state = document
-    .querySelector("div[data-component=TitleArea] div[data-component=PH_LeadingVisual] span, span.State")
+    .querySelector("[data-component=PageHeader] [data-component=StateLabel], span.State")
     .innerText.trim()
     .toUpperCase();
 
