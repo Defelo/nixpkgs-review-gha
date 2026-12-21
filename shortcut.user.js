@@ -23,14 +23,13 @@ const reviewDefaults = ({
   const darwinSandbox = "relaxed";
 
   const hasRebuilds = hasLinuxRebuilds || hasDarwinRebuilds;
-  const targetsStableRelease = targetBranch.match(/-\d\d\.\d\d$/);
+  const targets2605Release = targetBranch.match(/-26\.05$/);
 
   return {
     // "branch": "main",
     "x86_64-linux": !hasRebuilds || hasLinuxRebuilds,
     "aarch64-linux": !hasRebuilds || hasLinuxRebuilds,
-    "x86_64-darwin":
-      targetsStableRelease && (!hasRebuilds || hasDarwinRebuilds) ? `yes_sandbox_${darwinSandbox}` : "no",
+    "x86_64-darwin": targets2605Release && (!hasRebuilds || hasDarwinRebuilds) ? `yes_sandbox_${darwinSandbox}` : "no",
     "aarch64-darwin": !hasRebuilds || hasDarwinRebuilds ? `yes_sandbox_${darwinSandbox}` : "no",
     // "riscv64-linux": false,
     // "extra-args": "",
