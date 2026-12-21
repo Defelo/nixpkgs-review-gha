@@ -107,6 +107,7 @@ const setupActionsPage = async () => {
   if (match === null || match[1] !== repo) return;
 
   const inputs = new URLSearchParams(match[2]);
+  history.replaceState(history.state, "", location.pathname + location.search);
 
   (
     await query(
