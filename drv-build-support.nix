@@ -1,4 +1,8 @@
-{ configPath, drvGraphPath }:
+{
+  configPath,
+  drvGraphPath,
+  toBuildPath ? null,
+}:
 
 let
   importJSON = path: builtins.fromJSON (builtins.readFile path);
@@ -20,6 +24,41 @@ let
 
   systems = [ config.system ] ++ config.extra-platforms;
   features = config.system-features;
+
+  # Derivations that still need a build, from `nix build --dry-run`.  Without
+  # the list, every derivation counts as one that needs a build.
+  toBuild =
+    if toBuildPath == null then
+      null
+    else
+      builtins.listToAttrs (
+        map (name: {
+          inherit name;
+          value = null;
+        }) (importJSON toBuildPath)
+      );
+  needsBuild = drvPath: toBuild == null || toBuild ? ${drvPath};
+
+  drvAttr = drv: name: drv.structuredAttrs.${name} or drv.env.${name} or null;
+
+  # With sandbox = true, Nix refuses to build a derivation that sets a sandbox
+  # profile or __noChroot, which only a relaxed sandbox allows.  A derivation
+  # whose outputs come from a binary cache does not need a build, so it does
+  # not count.
+  sandboxAllows =
+    drvPath: drv:
+    config.sandbox != true
+    || !needsBuild drvPath
+    || (
+      builtins.elem (drvAttr drv "__sandboxProfile") [
+        null
+        ""
+      ]
+      && !builtins.elem (drvAttr drv "__noChroot") [
+        true
+        "1"
+      ]
+    );
 
   toList =
     x:
@@ -46,15 +85,16 @@ let
         unique
       ];
 
-  result = builtins.mapAttrs (_: drv: rec {
+  result = builtins.mapAttrs (drvPath: drv: rec {
     inherit (drv) system;
     requiredSystemFeatures = requiredFeatures drv;
     systemSupported = system == "builtin" || builtins.elem system systems;
     featuresSupported = builtins.all (flip builtins.elem features) requiredSystemFeatures;
-    dependenciesSupported = builtins.all (drvPath: result.${drvPath}.supported) (
+    sandboxSupported = sandboxAllows drvPath drv;
+    dependenciesSupported = builtins.all (input: result.${input}.supported) (
       builtins.attrNames drv.inputs.drvs
     );
-    supported = systemSupported && featuresSupported && dependenciesSupported;
+    supported = systemSupported && featuresSupported && sandboxSupported && dependenciesSupported;
   }) graph;
 in
 
