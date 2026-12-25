@@ -53,3 +53,10 @@ Logs: {{ logs_url }}
 {%- endif -%}
 
 {% endfor -%}
+{% for system in missing_systems %}
+
+---
+### `{{ system }}`
+:warning: *Not run: the job did not produce a report (cancelled or failed before it finished).*
+
+{%- endfor -%}
