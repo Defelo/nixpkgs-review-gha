@@ -21,8 +21,14 @@ gha group "generate report" {
   $reports | to json | print
   $reports | to json | save -f reports.json
 
+  # systems that were requested, but whose job was cancelled or failed before it wrote a report
+  let missing = $systems
+  | where {|system| ($inputs | get $system) not-in [false "no"] }
+  | where {|system| $system not-in ($reports | get system) }
+
   $reports.result
   | all { select failed still_failing | values | compact | flatten | is-empty }
+  | $in and ($missing | is-empty)
   | let success
   | if $in { ":white_check_mark:" } else { ":x:" }
   | let icon
@@ -81,6 +87,10 @@ gha group "generate report" {
     if not $hasRebuilds { $report += ":white_check_mark: *No rebuilds*\n" }
   }
 
+  for system in $missing {
+    $report += $"\n---\n### `($system)`\n:warning: *Not run: the job did not produce a report \(cancelled or failed before it finished).*\n"
+  }
+
   print $report
   $report | save -f report.md
 
@@ -92,6 +102,7 @@ gha group "generate report" {
 
   {
     reports: $reports
+    missing: $missing
     report: $report
     success: $success
   }
@@ -118,8 +129,10 @@ if ($env.GH_TOKEN | is-empty) {
       merge: $merge,
       base_ref: $base_ref,
       systems: $in,
+      missing_systems: $review.missing,
       post_result: $inputs.post-result,
-      on_success: $inputs.on-success,
+      # an older server would not know about missing_systems and see a success
+      on_success: (if $review.success { $inputs.on-success } else { 'nothing' }),
     }
     | http post $"($api_url)/submit_report" -H {Authorization: $"Bearer ($oidc_token)"} -t application/json
     | let response
