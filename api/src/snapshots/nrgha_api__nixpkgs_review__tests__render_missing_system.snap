@@ -1,0 +1,39 @@
+---
+source: src/nixpkgs_review.rs
+expression: "ReportMarkdownRenderer::new().render(&report, &reporter())"
+---
+## :x: `nixpkgs-review` result
+
+Generated using [`nixpkgs-review-gha`](https://github.com/Defelo/nixpkgs-review-gha) ([`f0bf939`](https://github.com/Defelo/nixpkgs-review-gha/commit/f0bf93978802df847890d6f70aa57464cfab48f3))
+
+Command: `nixpkgs-review pr 1337 -a extra-package --build-args='--max-jobs 1'`
+Commit: [`842d0b3850da7fb970fd81c60b7527ff8e3a3c63`](https://github.com/NixOS/nixpkgs/commit/842d0b3850da7fb970fd81c60b7527ff8e3a3c63) ([subsequent changes](https://github.com/NixOS/nixpkgs/compare/842d0b3850da7fb970fd81c60b7527ff8e3a3c63..pull/1337/head))
+Merge: [`d8b086693fa2d763b675ecf2373f7a3b8ca9755d`](https://github.com/NixOS/nixpkgs/commit/d8b086693fa2d763b675ecf2373f7a3b8ca9755d)
+
+Triggered by @some-user (123456)
+Logs: https://github.com/some-user/nixpkgs-review-gha/actions/runs/42/attempts/1
+
+<details><summary>Download packages from cache:</summary><ul>
+<li><details><summary><code>aarch64-darwin</code></summary>
+
+```shell
+nix-store -r \
+  /nix/store/yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy-asdf-0.0.0
+```
+
+</details></li>
+</ul></details>
+
+---
+### `aarch64-linux`
+:white_check_mark: *No rebuilds*
+
+---
+### `aarch64-darwin` (sandbox = relaxed)
+<details><summary>:white_check_mark: 1 package built:</summary><ul>
+<li>asdf</li>
+</ul></details>
+
+---
+### `x86_64-darwin`
+:warning: *Not run: the job did not produce a report (cancelled or failed before it finished).*

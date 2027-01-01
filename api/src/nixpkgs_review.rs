@@ -16,6 +16,9 @@ pub struct Report {
     pub merge: String,
     pub base_ref: String,
     pub systems: Vec<SystemReport>,
+    /// Requested systems whose job did not produce a report.
+    #[serde(default)]
+    pub missing_systems: Vec<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -85,7 +88,7 @@ impl ReportMarkdownRenderer {
 
 impl Report {
     pub fn is_success(&self) -> bool {
-        self.systems.iter().all(|x| x.is_success())
+        self.missing_systems.is_empty() && self.systems.iter().all(|x| x.is_success())
     }
 }
 
@@ -176,6 +179,18 @@ mod tests {
         insta::assert_snapshot!(ReportMarkdownRenderer::new().render(&report, &reporter()));
     }
 
+    #[test]
+    fn render_missing_system() {
+        let mut report = report();
+        report.systems.remove(0);
+        assert!(report.is_success());
+
+        report.missing_systems = vec!["x86_64-darwin".into()];
+        assert!(!report.is_success());
+
+        insta::assert_snapshot!(ReportMarkdownRenderer::new().render(&report, &reporter()));
+    }
+
     fn report() -> Report {
         Report {
             pr: 1337,
@@ -234,6 +249,7 @@ mod tests {
                     unsupported: vec![],
                 },
             ],
+            missing_systems: vec![],
         }
     }
 
