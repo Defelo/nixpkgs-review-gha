@@ -71,6 +71,10 @@ extra-substituters = https://nix-community.cachix.org
 extra-trusted-public-keys = nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs=
 ```
 
+### Swap Size
+Linux runners enable a `16G` swapfile on `/mnt/swapfile` by default before `nothing-but-nix` claims the remaining space for `/nix`.
+To customize its size, [create a new variable](../../settings/variables/actions/new) with the name `SWAP_SIZE` (for example `8G` or `24G`), or set it to `0` to disable swap.
+
 ### Remote Builders
 It is possible to configure nixpkgs-review-gha to use [remote builders](https://nix.dev/manual/nix/latest/advanced-topics/distributed-builds) either instead of or in addition to the local GitHub Actions runner.
 For this to work, the GitHub Actions runner needs to be able to connect to your remote builders via SSH, and you need to configure an SSH keypair for authentication.

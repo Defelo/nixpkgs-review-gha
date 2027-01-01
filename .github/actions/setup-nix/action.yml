@@ -20,10 +20,27 @@ inputs:
   ssh-cert:
     type: string
     default: ""
+  swap-size:
+    type: string
+    default: "16G"
 
 runs:
   using: composite
   steps:
+    - name: enable swap (linux)
+      if: runner.os == 'Linux' && inputs.system != 'riscv64-linux' && inputs.swap-size != '' && inputs.swap-size != '0'
+      env:
+        SWAP_SIZE: ${{ inputs.swap-size }}
+      shell: bash
+      run: |
+        set -euo pipefail
+        sudo fallocate -l "$SWAP_SIZE" /mnt/swapfile
+        sudo chmod 600 /mnt/swapfile
+        sudo mkswap /mnt/swapfile
+        sudo swapon /mnt/swapfile
+        sudo sysctl -w vm.swappiness=10
+        free -h
+
     - name: reclaim space (linux)
       if: runner.os == 'Linux' && inputs.system != 'riscv64-linux'
       uses: wimpysworld/nothing-but-nix@baf7355748bb5651f08b839669d6bb39051b2874 # main
