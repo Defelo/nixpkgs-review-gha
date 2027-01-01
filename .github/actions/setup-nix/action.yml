@@ -30,6 +30,16 @@ runs:
       with:
         hatchet-protocol: rampage
 
+    # Ubuntu 24.04 lets AppArmor deny unprivileged user namespaces, so checks
+    # that run bwrap inside the Nix sandbox fail (for example calls)
+    - name: allow user namespaces (linux)
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        if [ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]; then
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+        fi
+
     - name: reclaim space (darwin)
       if: runner.os == 'macOS'
       shell: bash
